@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Confluence Trading</title>
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Confluence">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#0f1115;--panel:#161a21;--line:#262c36;--ink:#e6e9ef;--mute:#8b93a1;--up:#26a69a;--down:#ef5350;--acc:#f0b90b;--blue:#2962ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
+h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+h1 b{color:var(--acc)}
+.tabs{display:flex;gap:6px}
+.tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:600 14px inherit;cursor:pointer;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.maj{margin-left:auto;color:var(--mute);font-size:13px}
+#reload{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;font:inherit}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.charts{border-right:1px solid var(--line)}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;padding:8px 14px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
+.legend label{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+.legend input{accent-color:var(--blue);width:16px;height:16px}
+.sw{display:inline-block;width:14px;height:3px;border-radius:2px}
+#main{height:min(58vh,560px)}#rsi,#macd{height:120px;border-top:1px solid var(--line)}
+.plab{position:relative}.plab span{position:absolute;left:10px;top:4px;font-size:11px;color:var(--mute);z-index:2;pointer-events:none}
+aside{padding:14px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:13px;color:var(--mute);font-weight:600;margin:0 0 8px}
+.verdict{font-size:20px;font-weight:700;line-height:1.25}
+.verdict.up{color:var(--up)}.verdict.down{color:var(--down)}
+.score{display:flex;gap:6px;margin:10px 0 4px}
+.score i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.score i.u{background:var(--up)}.score i.d{background:var(--down)}
+.sig{list-style:none;margin:6px 0 0;padding:0}
+.sig li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.sig li:first-child{border-top:0}
+.sig li.fam{display:block;border-top:0;padding:12px 0 2px;font-size:12px;font-weight:700;color:var(--acc)}
+.sig li.off small{opacity:.6}
+.sig .n{font-weight:600}.sig small{display:block;color:var(--mute);font-size:13px}
+.ar{font-weight:800;text-align:center}.ar.u{color:var(--up)}.ar.d{color:var(--down)}.ar.z{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:5px 4px;text-align:right;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600;border-top:0}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+.log{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{padding:7px 0;border-top:1px solid var(--line)}.log li:first-child{border-top:0}
+.demo{background:#3a2e00;color:#ffd24d;padding:6px 14px;font-size:13px}
+.err{background:#3b1517;color:#ffb3b3;padding:10px 14px;font-size:14px}
+footer{color:var(--mute);font-size:12px;padding:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Confluence <b>Trading</b></h1>
+  <div class="tabs" id="tabs"></div>
+  <span class="maj" id="maj">Chargement…</span>
+  <button id="reload" title="Recharger les cours">↻</button>
+</header>
+<div id="banner"></div>
+<main>
+  <section class="charts">
+    <div class="legend" id="layers"></div>
+    <div class="plab"><div id="main"></div></div>
+    <div class="plab"><span>RSI 14</span><div id="rsi"></div></div>
+    <div class="plab"><span>MACD 12/26/9</span><div id="macd"></div></div>
+  </section>
+  <aside>
+    <div class="card" id="now"></div>
+    <div class="card" id="bt"></div>
+    <div class="card"><h2>Dernières alertes envoyées</h2><ul class="log" id="log"><li>–</li></ul></div>
+  </aside>
+</main>
+<footer>Tracés et signaux calculés automatiquement à partir de règles fixes, sur les clôtures journalières (Coinbase pour le BTC, Yahoo Finance pour les actions). Outil d'aide à la lecture, pas un conseil d'investissement.</footer>
+<script src="lightweight-charts.standalone.production.js"></script>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
