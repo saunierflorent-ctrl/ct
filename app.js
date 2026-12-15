@@ -18,6 +18,78 @@ LAYERS.forEach(l => { if (shown[l[0]] == null) shown[l[0]] = true; });
 let current = (location.hash.slice(1) && TICKERS.find(t => t[0].replace(/[^A-Za-z0-9]/g, '') === location.hash.slice(1))) || TICKERS[0];
 let data = null, charts = null;
 
+/* ---------- Script Google et connexion ---------- */
+let token = null;
+try { token = localStorage.getItem('confluence-token'); } catch (e) {}
+async function api(action, data) {
+  const r = await fetch(RADAR_CONFIG.scriptUrl, { method: 'POST', body: JSON.stringify({ ...(data || {}), action, token }) });
+  const j = await r.json();
+  if (!j.ok) {
+    if (j.erreur === 'AUTH') { setToken(null); showLogin(); throw new Error('Connexion nécessaire'); }
+    throw new Error(j.erreur || 'Erreur du script');
+  }
+  return j;
+}
+function setToken(t) { token = t; try { t ? localStorage.setItem('confluence-token', t) : localStorage.removeItem('confluence-token'); } catch (e) {} }
+
+function sheet(html) { $('sheet').innerHTML = html; $('sheet').hidden = !html; }
+let loginEmail = '';
+function showLogin(step, msg) {
+  if (step === 'code') {
+    sheet(`<form class="box" id="f-code"><h2>Code reçu par e-mail</h2><p>Envoyé à ${esc(loginEmail)} s'il fait partie des adresses autorisées. Valable 10 minutes.</p>
+      <input id="i-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required>
+      ${msg ? `<p class="bad">${esc(msg)}</p>` : ''}<button>Se connecter</button><button type="button" class="ghost" id="b-back">Changer d'adresse</button></form>`);
+    $('i-code').focus();
+  } else {
+    sheet(`<form class="box" id="f-mail"><h2>Confluence Trading</h2><p>Entre ton adresse e-mail. Si elle est autorisée, tu reçois un code à 6 chiffres.</p>
+      <input id="i-mail" type="email" autocomplete="email" placeholder="prenom@gmail.com" value="${esc(loginEmail)}" required>
+      ${msg ? `<p class="bad">${esc(msg)}</p>` : ''}<button>Recevoir un code</button></form>`);
+  }
+}
+$('sheet').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button'); btn.disabled = true;
+  try {
+    if (e.target.id === 'f-mail') {
+      loginEmail = $('i-mail').value.trim();
+      await api('login', { email: loginEmail });
+      showLogin('code');
+    } else if (e.target.id === 'f-code') {
+      const j = await api('verify', { email: loginEmail, code: $('i-code').value });
+      setToken(j.token); sheet(''); start();
+    } else if (e.target.id === 'f-add') {
+      const j = await api('adduser', { email: $('i-add').value.trim() });
+      info.acces = j.acces; showMenu();
+    }
+  } catch (er) {
+    if (e.target.id === 'f-add') { info.err = er.message; showMenu(); }
+    else showLogin(e.target.id === 'f-code' ? 'code' : 'mail', er.message);
+  }
+});
+let info = null;
+async function showMenu() {
+  if (DEMO) { sheet(`<div class="box"><h2>Mode démo</h2><p>Les réglages et la connexion apparaissent une fois le script Google relié.</p><button type="button" class="ghost" data-x="close">Fermer</button></div>`); return; }
+  if (!info) { try { info = await api('info'); } catch (e) { return; } }
+  const topic = info.topic || '';
+  const acc = info.admin ? `<h3>Accès</h3><ul class="acc"><li>${esc(info.owner)} <small>(toi)</small></li>${(info.acces || []).map(m => `<li>${esc(m)} <button type="button" class="ghost sm" data-del="${esc(m)}">Retirer</button></li>`).join('')}</ul>
+      <form id="f-add" class="row"><input id="i-add" type="email" placeholder="adresse d'un ami" required><button>Ajouter</button></form>${info.err ? `<p class="bad">${esc(info.err)}</p>` : ''}` : '';
+  info.err = '';
+  sheet(`<div class="box"><h2>Réglages</h2><p>Connecté : ${esc(info.email)}</p>
+    <h3>Recevoir les alertes</h3><p>Installe l'app gratuite <b>ntfy</b> (App Store ou Google Play), touche « + » et abonne-toi au sujet :</p>
+    <p class="topic"><code>${esc(topic)}</code> <button type="button" class="ghost sm" data-copy="${esc(topic)}">Copier</button></p>
+    <p class="note">Garde ce nom pour toi et tes amis : toute personne qui le connaît reçoit les alertes.</p>
+    ${acc}<div class="row"><button type="button" class="ghost" data-x="logout">Se déconnecter</button><button type="button" data-x="close">Fermer</button></div></div>`);
+}
+$('sheet').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'b-back') return showLogin('mail');
+  if (b.dataset.x === 'close') return sheet('');
+  if (b.dataset.x === 'logout') { try { await api('logout'); } catch (er) {} setToken(null); info = null; return showLogin('mail'); }
+  if (b.dataset.copy) { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copié'; } catch (er) {} return; }
+  if (b.dataset.del) { b.disabled = true; try { info.acces = (await api('deluser', { email: b.dataset.del })).acces; } catch (er) { info.err = er.message; } showMenu(); }
+});
+$('menu').addEventListener('click', showMenu);
+
 /* ---------- Données ---------- */
 const cache = {};
 async function load(ticker, force) {
@@ -26,9 +98,7 @@ async function load(ticker, force) {
   let bars;
   if (DEMO) bars = demoBars(ticker);
   else {
-    const r = await fetch(RADAR_CONFIG.scriptUrl + '?action=bars&ticker=' + encodeURIComponent(ticker));
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.erreur || 'Erreur du script');
+    const j = await api('bars', { ticker });
     bars = j.bars.map(b => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: b[5] }));
   }
   // Actions : le BTC sert de référence pour le signal de force relative
@@ -175,7 +245,7 @@ function panels() {
 async function loadLog() {
   if (DEMO) { $('log').innerHTML = '<li>Aucune en mode démo.</li>'; return; }
   try {
-    const j = await (await fetch(RADAR_CONFIG.scriptUrl + '?action=log')).json();
+    const j = await api('log');
     const L = (j.alertes || []).slice(0, 12);
     $('log').innerHTML = L.length ? L.map(x => `<li><b style="color:var(--${x.dir > 0 ? 'up' : 'down'})">${x.dir > 0 ? '▲' : '▼'} ${esc(x.nom)}</b> · ${dateFr(String(x.t))} · ${esc(radarFmt(x.prix))} · ${Number(x.score)} signaux</li>`).join('')
       : '<li>Aucune pour l\'instant.</li>';
@@ -199,6 +269,7 @@ async function show(t, force) {
     if (current !== t) return;
     draw(); panels();
   } catch (e) {
+    if (!DEMO && !token) return;
     $('banner').innerHTML = `<div class="err">Impossible de charger ${esc(t[1])} : ${esc(e.message)}</div>`;
     $('maj').textContent = '';
   }
@@ -214,6 +285,8 @@ window.addEventListener('hashchange', () => {
   const t = TICKERS.find(x => x[0].replace(/[^A-Za-z0-9]/g, '') === location.hash.slice(1));
   if (t && t !== current) show(t);
 });
-layers(); show(current); loadLog();
+function start() { show(current); loadLog(); }
+layers();
+if (!DEMO && !token) showLogin('mail'); else start();
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

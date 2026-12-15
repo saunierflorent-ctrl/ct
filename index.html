@@ -23,7 +23,7 @@ h1 b{color:var(--acc)}
 .tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:600 14px inherit;cursor:pointer;min-height:40px}
 .tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
 .maj{margin-left:auto;color:var(--mute);font-size:13px}
-#reload{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;font:inherit}
+#reload,#menu{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;font:inherit}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .charts{border-right:1px solid var(--line)}
@@ -57,6 +57,16 @@ th{color:var(--mute);font-weight:600;border-top:0}
 .log li{padding:7px 0;border-top:1px solid var(--line)}.log li:first-child{border-top:0}
 .demo{background:#3a2e00;color:#ffd24d;padding:6px 14px;font-size:13px}
 .err{background:#3b1517;color:#ffb3b3;padding:10px 14px;font-size:14px}
+#sheet{position:fixed;inset:0;background:rgba(5,7,10,.75);z-index:20;display:grid;place-items:center;padding:16px;overflow:auto}
+#sheet[hidden]{display:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(440px,100%)}
+.box h2{margin:0 0 8px;font-size:20px}.box h3{margin:18px 0 6px;font-size:15px}.box p{margin:6px 0}
+.box input{width:100%;font:16px inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:8px 0}
+.box button{font:600 15px inherit;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--blue);color:#fff;cursor:pointer;margin:6px 6px 0 0}
+.box button.ghost{background:none;border:1px solid var(--line);color:var(--ink)}.box button.sm{min-height:34px;padding:0 10px;font-size:13px;margin:0}
+.box button:disabled{opacity:.5}.bad{color:#ff8a80}.topic code{font-size:15px;background:var(--bg);padding:4px 8px;border-radius:6px;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input{flex:1;margin:0}.row button{margin:0}
+.acc{list-style:none;padding:0;margin:0}.acc li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 footer{color:var(--mute);font-size:12px;padding:14px}
 </style>
 </head>
@@ -66,6 +76,7 @@ footer{color:var(--mute);font-size:12px;padding:14px}
   <div class="tabs" id="tabs"></div>
   <span class="maj" id="maj">Chargement…</span>
   <button id="reload" title="Recharger les cours">↻</button>
+  <button id="menu" title="Réglages">☰</button>
 </header>
 <div id="banner"></div>
 <main>
@@ -82,6 +93,7 @@ footer{color:var(--mute);font-size:12px;padding:14px}
   </aside>
 </main>
 <footer>Tracés et signaux calculés automatiquement à partir de règles fixes, sur les clôtures journalières (Coinbase pour le BTC, Yahoo Finance pour les actions). Outil d'aide à la lecture, pas un conseil d'investissement.</footer>
+<div id="sheet" hidden></div>
 <script src="lightweight-charts.standalone.production.js"></script>
 <script src="config.js"></script>
 <script src="engine.js"></script>
