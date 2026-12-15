@@ -14,7 +14,7 @@ var RADAR_DEFAULTS = {
   volMult: 1.5,      // volume minimal d'une cassure, en multiple de la moyenne 20 j
   divMaxGap: 60,     // écart maximal entre les deux creux / sommets d'une divergence
   window: 3,         // un signal reste actif pendant N séances
-  minScore: 5,       // nombre de signaux concordants pour une alerte
+  minScore: 6,       // nombre de signaux concordants pour une alerte
   minFamilies: 3,    // ... venant d'au moins N familles différentes
   maxAgainst: 2,     // nombre maximal de signaux contraires tolérés
   cooldown: 10,      // pas de nouvelle alerte dans le même sens pendant N séances
